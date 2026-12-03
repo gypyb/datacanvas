@@ -1,0 +1,40 @@
+{
+  "datos": [
+    {
+      "fecha": "2026-01-01",
+      "canal": { "nombre": "Orgánico", "tipo": "Web" },
+      "visitas": 3200,
+      "conversiones": 96
+    },
+    {
+      "fecha": "2026-01-01",
+      "canal": { "nombre": "Email", "tipo": "Campaña" },
+      "visitas": 1400,
+      "conversiones": 84
+    },
+    {
+      "fecha": "2026-02-01",
+      "canal": { "nombre": "Orgánico", "tipo": "Web" },
+      "visitas": 3800,
+      "conversiones": 114
+    },
+    {
+      "fecha": "2026-02-01",
+      "canal": { "nombre": "Email", "tipo": "Campaña" },
+      "visitas": 1800,
+      "conversiones": 108
+    },
+    {
+      "fecha": "2026-03-01",
+      "canal": { "nombre": "Orgánico", "tipo": "Web" },
+      "visitas": 4100,
+      "conversiones": 123
+    },
+    {
+      "fecha": "2026-03-01",
+      "canal": { "nombre": "Email", "tipo": "Campaña" },
+      "visitas": 2100,
+      "conversiones": 126
+    }
+  ]
+}
