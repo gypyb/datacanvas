@@ -38,14 +38,9 @@ export function numberValue(value: Cell | undefined): number | null {
   const comma = s.lastIndexOf(",");
   const dot = s.lastIndexOf(".");
   if (comma >= 0 && dot >= 0)
-    s =
-      comma > dot
-        ? s.replace(/\./g, "").replace(",", ".")
-        : s.replace(/,/g, "");
+    s = comma > dot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
   else if (comma >= 0)
-    s = /^[-+]?\d{1,3}(,\d{3}){2,}$/.test(s)
-      ? s.replace(/,/g, "")
-      : s.replace(",", ".");
+    s = /^[-+]?\d{1,3}(,\d{3}){2,}$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }
@@ -59,9 +54,7 @@ export function dateValue(value: Cell | undefined): string | null {
   const m = Number(iso ? iso[2] : eu![2]);
   const d = Number(iso ? iso[3] : eu![1]);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.getUTCFullYear() === y &&
-    dt.getUTCMonth() === m - 1 &&
-    dt.getUTCDate() === d
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
     ? dt.toISOString().slice(0, 10)
     : null;
 }
@@ -100,9 +93,7 @@ function flatten(
 
 export function fromRecords(records: unknown[], name: string): Dataset {
   if (!records.length)
-    throw new Error(
-      "No hay filas de datos. Incluye una cabecera y al menos una fila.",
-    );
+    throw new Error("No hay filas de datos. Incluye una cabecera y al menos una fila.");
   if (records.length > MAX_ROWS)
     throw new Error(
       "El límite de esta versión es de 50.000 filas por hoja. Divide el archivo en partes.",
@@ -116,9 +107,7 @@ export function fromRecords(records: unknown[], name: string): Dataset {
   if (!keys.length || !rows.length)
     throw new Error("No se han encontrado datos utilizables.");
   if (keys.length > MAX_COLUMNS)
-    throw new Error(
-      "El límite es de 200 columnas. Reduce las columnas del archivo.",
-    );
+    throw new Error("El límite es de 200 columnas. Reduce las columnas del archivo.");
   const columns = keys.map((key) => {
     const values = rows
       .map((r) => r[key])
@@ -133,18 +122,12 @@ export function fromRecords(records: unknown[], name: string): Dataset {
   });
   return {
     name,
-    rows: rows.map((r) =>
-      Object.fromEntries(keys.map((k) => [k, r[k] ?? null])),
-    ),
+    rows: rows.map((r) => Object.fromEntries(keys.map((k) => [k, r[k] ?? null]))),
     columns,
   };
 }
 
-export function fromMatrix(
-  matrix: unknown[][],
-  name: string,
-  headerRow = 0,
-): Dataset {
+export function fromMatrix(matrix: unknown[][], name: string, headerRow = 0): Dataset {
   if (!Number.isInteger(headerRow) || headerRow < 0 || headerRow > 19)
     throw new Error("Selecciona una cabecera entre las primeras 20 filas.");
   if (matrix.length - headerRow - 1 > MAX_ROWS)
@@ -152,8 +135,7 @@ export function fromMatrix(
       "El límite de esta versión es de 50.000 filas por hoja. Divide el archivo en partes.",
     );
   const header = matrix[headerRow];
-  if (!header?.length)
-    throw new Error("La fila elegida no contiene cabeceras.");
+  if (!header?.length) throw new Error("La fila elegida no contiene cabeceras.");
   const used = new Set<string>();
   const width = matrix
     .slice(headerRow + 1)
@@ -201,9 +183,7 @@ export function parseJSON(text: string, name: string): Dataset {
   }
   if (!Array.isArray(data))
     throw new Error("El JSON debe contener una lista de registros.");
-  return data.every(Array.isArray)
-    ? fromMatrix(data, name)
-    : fromRecords(data, name);
+  return data.every(Array.isArray) ? fromMatrix(data, name) : fromRecords(data, name);
 }
 
 export type ImportSource =
@@ -215,9 +195,7 @@ export type ImportSource =
   | { type: "dataset"; dataset: Dataset };
 export async function readSource(file: File): Promise<ImportSource> {
   if (file.size > MAX_BYTES)
-    throw new Error(
-      "El archivo supera los 15 MB. Reduce su tamaño antes de importarlo.",
-    );
+    throw new Error("El archivo supera los 15 MB. Reduce su tamaño antes de importarlo.");
   const ext = file.name.split(".").pop()?.toLowerCase();
   if (ext === "json")
     return {
@@ -239,10 +217,7 @@ export async function readSource(file: File): Promise<ImportSource> {
     });
     const sheets = wb.SheetNames.map((name) => {
       const ws = wb.Sheets[name];
-      if (
-        ws["!fullref"] &&
-        XLSX.utils.decode_range(ws["!fullref"]).e.r > MAX_ROWS + 19
-      )
+      if (ws["!fullref"] && XLSX.utils.decode_range(ws["!fullref"]).e.r > MAX_ROWS + 19)
         throw new Error(
           `La hoja «${name}» supera las 50.000 filas de datos. Divide el archivo en partes.`,
         );
@@ -251,7 +226,8 @@ export async function readSource(file: File): Promise<ImportSource> {
         matrix: XLSX.utils.sheet_to_json<unknown[]>(ws, {
           header: 1,
           defval: null,
-          blankrows: false,
+          blankrows: true,
+          range: 0,
         }),
       };
     });
@@ -295,21 +271,14 @@ export function filterRows(dataset: Dataset, config: Config): Row[] {
       return false;
     if (config.dateColumn && (config.from || config.to)) {
       const date = dateValue(r[config.dateColumn]);
-      if (
-        !date ||
-        (config.from && date < config.from) ||
-        (config.to && date > config.to)
-      )
+      if (!date || (config.from && date < config.from) || (config.to && date > config.to))
         return false;
     }
     return true;
   });
 }
 export function aggregate(rows: Row[], config: Config): Group[] {
-  const groups = new Map<
-    string,
-    { sum: number; valid: number; count: number }
-  >();
+  const groups = new Map<string, { sum: number; valid: number; count: number }>();
   for (const row of rows) {
     const name = String(row[config.dimension] ?? "(Vacío)");
     const g = groups.get(name) ?? { sum: 0, valid: 0, count: 0 };
@@ -391,12 +360,9 @@ export function restoreProject(text: string): {
     const saved = raw.dataset.columns.find((s) => s?.key === c.key);
     return {
       ...c,
-      label:
-        typeof saved?.label === "string" ? saved.label.slice(0, 100) : c.label,
+      label: typeof saved?.label === "string" ? saved.label.slice(0, 100) : c.label,
       kind:
-        saved && ["number", "text", "date"].includes(saved.kind)
-          ? saved.kind
-          : c.kind,
+        saved && ["number", "text", "date"].includes(saved.kind) ? saved.kind : c.kind,
     };
   });
   const base = defaultConfig(dataset);
@@ -408,8 +374,7 @@ export function restoreProject(text: string): {
   const config: Config = {
     ...base,
     title: typeof c.title === "string" ? c.title.slice(0, 150) : base.title,
-    subtitle:
-      typeof c.subtitle === "string" ? c.subtitle.slice(0, 300) : base.subtitle,
+    subtitle: typeof c.subtitle === "string" ? c.subtitle.slice(0, 300) : base.subtitle,
     dimension: has(c.dimension) ? c.dimension : base.dimension,
     metric: has(c.metric) ? c.metric : base.metric,
     secondMetric: has(c.secondMetric) ? c.secondMetric : base.secondMetric,
@@ -424,9 +389,7 @@ export function restoreProject(text: string): {
       : base.chart,
     sort: ["source", "asc", "desc"].includes(c.sort) ? c.sort : base.sort,
     limit:
-      Number.isInteger(c.limit) && c.limit >= 3 && c.limit <= 50
-        ? c.limit
-        : base.limit,
+      Number.isInteger(c.limit) && c.limit >= 3 && c.limit <= 50 ? c.limit : base.limit,
     filterColumn: has(c.filterColumn) ? c.filterColumn : "",
     filterValue: typeof c.filterValue === "string" ? c.filterValue : "",
     dateColumn: has(c.dateColumn) ? c.dateColumn : "",
@@ -435,9 +398,7 @@ export function restoreProject(text: string): {
   };
   if (
     config.aggregation !== "count" &&
-    !dataset.columns.some(
-      (col) => col.key === config.metric && col.kind === "number",
-    )
+    !dataset.columns.some((col) => col.key === config.metric && col.kind === "number")
   )
     config.aggregation = "count";
   return { dataset, config };

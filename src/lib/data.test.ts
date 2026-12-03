@@ -17,6 +17,23 @@ import {
 } from "./data";
 
 describe("Importación y perfilado", () => {
+  it("conserva filas vacías del Excel para elegir la cabecera real", async () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([[], ["Informe"], [], ["Grupo", "Valor"], ["A", 25]]),
+      "Datos",
+    );
+    const source = await readSource(
+      new File([XLSX.write(wb, { type: "array", bookType: "xlsx" })], "cabeceras.xlsx"),
+    );
+    if (source.type !== "matrix") throw new Error("Expected workbook");
+    expect(source.sheets[0].matrix[3]).toEqual(["Grupo", "Valor"]);
+    expect(fromMatrix(source.sheets[0].matrix, "x", 3).rows[0]).toEqual({
+      Grupo: "A",
+      Valor: 25,
+    });
+  });
   it("detecta CSV con separador punto y coma, comillas y decimales europeos", () => {
     const ds = fromMatrix(
       parseCSV(
@@ -26,22 +43,19 @@ describe("Importación y perfilado", () => {
     );
     expect(ds.columns.map((c) => c.kind)).toEqual(["date", "text", "number"]);
     expect(ds.rows[0].Producto).toBe("A; B");
-    expect(
-      metricValue(ds.rows, { ...defaultConfig(ds), metric: "Importe" }),
-    ).toBe(1500.75);
+    expect(metricValue(ds.rows, { ...defaultConfig(ds), metric: "Importe" })).toBe(
+      1500.75,
+    );
   });
   it("lee saltos de línea dentro de una celda entrecomillada", () => {
     expect(
-      fromMatrix(parseCSV('Nombre,Notas\nAna,"primera\nsegunda"'), "x").rows[0]
-        .Notas,
+      fromMatrix(parseCSV('Nombre,Notas\nAna,"primera\nsegunda"'), "x").rows[0].Notas,
     ).toBe("primera\nsegunda");
   });
   it("rechaza comillas sin cerrar", () =>
     expect(() => parseCSV('a,b\n1,"sin cierre')).toThrow("comillas"));
   it("lee celdas copiadas con tabulaciones", () =>
-    expect(
-      fromMatrix(parseCSV("Nombre\tValor\nA\t10"), "x").rows[0].Valor,
-    ).toBe("10"));
+    expect(fromMatrix(parseCSV("Nombre\tValor\nA\t10"), "x").rows[0].Valor).toBe("10"));
   it("permite elegir una cabecera y evita colisiones en nombres repetidos", () => {
     const ds = fromMatrix(
       [["Informe"], ["Nombre", "Nombre", "", "Nombre (2)"], ["A", "B", 2, "C"]],
@@ -100,11 +114,7 @@ describe("Importación y perfilado", () => {
     ).toThrow("50.000");
     expect(() =>
       fromRecords(
-        [
-          Object.fromEntries(
-            Array.from({ length: 201 }, (_, i) => [`c${i}`, i]),
-          ),
-        ],
+        [Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`c${i}`, i]))],
         "x",
       ),
     ).toThrow("200");
@@ -140,9 +150,7 @@ describe("Importación y perfilado", () => {
     expect(ds.columns.find((c) => c.key === "Importe")?.kind).toBe("number");
   });
   it("rechaza archivos grandes y formatos no admitidos", async () => {
-    await expect(readSource(new File(["x"], "image.png"))).rejects.toThrow(
-      "Formato",
-    );
+    await expect(readSource(new File(["x"], "image.png"))).rejects.toThrow("Formato");
     await expect(
       readSource(new File([new Uint8Array(MAX_BYTES + 1)], "x.csv")),
     ).rejects.toThrow("15 MB");
@@ -184,18 +192,14 @@ describe("Tipos y cálculos", () => {
   it("calcula suma, media y recuento excluyendo vacíos de la media", () => {
     expect(aggregate(ds.rows, config).map((g) => g.value)).toEqual([40, -5]);
     expect(
-      aggregate(ds.rows, { ...config, aggregation: "average" }).map(
-        (g) => g.value,
-      ),
+      aggregate(ds.rows, { ...config, aggregation: "average" }).map((g) => g.value),
     ).toEqual([20, -5]);
     expect(
-      aggregate(ds.rows, { ...config, aggregation: "count" }).map(
-        (g) => g.value,
-      ),
+      aggregate(ds.rows, { ...config, aggregation: "count" }).map((g) => g.value),
     ).toEqual([2, 2]);
-    expect(
-      metricValue(ds.rows, { ...config, aggregation: "average" }),
-    ).toBeCloseTo(35 / 3);
+    expect(metricValue(ds.rows, { ...config, aggregation: "average" })).toBeCloseTo(
+      35 / 3,
+    );
   });
   it("combina filtro de categoría y rango inclusivo de fechas", () => {
     expect(
@@ -211,9 +215,7 @@ describe("Tipos y cálculos", () => {
   });
   it("ordena sin truncar los cálculos completos", () => {
     expect(
-      aggregate(ds.rows, { ...config, sort: "asc", limit: 3 }).map(
-        (g) => g.value,
-      ),
+      aggregate(ds.rows, { ...config, sort: "asc", limit: 3 }).map((g) => g.value),
     ).toEqual([-5, 40]);
     expect(metricValue([], config)).toBe(0);
   });
